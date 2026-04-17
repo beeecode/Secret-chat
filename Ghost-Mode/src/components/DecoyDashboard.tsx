@@ -14,7 +14,7 @@ interface DecoyDashboardProps {
 }
 
 export default function DecoyDashboard({ onSecretTrigger }: DecoyDashboardProps) {
-  const [tapCount, setTapCount] = useState(0);
+  const [, setTapCount] = useState(0);
   const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleLogoTap = () => {
