@@ -14,23 +14,21 @@ interface DecoyDashboardProps {
 }
 
 export default function DecoyDashboard({ onSecretTrigger }: DecoyDashboardProps) {
-  const [, setTapCount] = useState(0);
+  const tapCountRef = useRef(0);
   const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleLogoTap = () => {
-    setTapCount(prev => {
-      const nextCount = prev + 1;
-      if (nextCount >= 5 && onSecretTrigger) {
-        onSecretTrigger();
-        return 0; // reset
-      }
-      return nextCount;
-    });
+    tapCountRef.current += 1;
+    
+    if (tapCountRef.current >= 5) {
+      if (onSecretTrigger) onSecretTrigger();
+      tapCountRef.current = 0;
+    }
 
     if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
     tapTimerRef.current = setTimeout(() => {
-      setTapCount(0); // reset if they don't tap fast enough
-    }, 1000);
+      tapCountRef.current = 0; // reset if they pause too long
+    }, 1500); // increased grace period
   };
 
   return (
@@ -38,9 +36,8 @@ export default function DecoyDashboard({ onSecretTrigger }: DecoyDashboardProps)
       {/* Sidebar */}
       <aside className="w-64 bg-gray-900 text-gray-300 flex flex-col border-r border-gray-800">
         <div 
-          className="p-6 border-b border-gray-800 flex items-center gap-3 select-none"
-          onClick={handleLogoTap}
-          onTouchStart={handleLogoTap} // Add explicit touch for better iOS responsiveness
+          className="p-6 border-b border-gray-800 flex items-center gap-3 select-none cursor-pointer"
+          onPointerDown={handleLogoTap}
         >
           <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-white font-bold text-lg">O</div>
           <span className="font-semibold text-white tracking-tight">OpsDesk v2.1</span>
