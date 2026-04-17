@@ -174,7 +174,7 @@ export default function App() {
       />
 
       {isDecoyVisible ? (
-        <DecoyDashboard />
+        <DecoyDashboard onSecretTrigger={() => setIsDecoyVisible(false)} />
       ) : (
         <BrowserRouter>
           <Routes>

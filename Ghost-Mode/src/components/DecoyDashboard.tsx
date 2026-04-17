@@ -1,4 +1,4 @@
-
+import { useState, useRef } from 'react';
 
 const DECOY_DATA = [
   { id: 'PRJ-402', name: 'Logistics Optimization Layer', lead: 'Sarah Jenkins', status: 'In Progress', lastSync: '2m ago' },
@@ -9,12 +9,39 @@ const DECOY_DATA = [
   { id: 'PRJ-422', name: 'Identity Provider Sync', lead: 'Lisa Wong', status: 'Scheduled', lastSync: '2h ago' },
 ];
 
-export default function DecoyDashboard() {
+interface DecoyDashboardProps {
+  onSecretTrigger?: () => void;
+}
+
+export default function DecoyDashboard({ onSecretTrigger }: DecoyDashboardProps) {
+  const [tapCount, setTapCount] = useState(0);
+  const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleLogoTap = () => {
+    setTapCount(prev => {
+      const nextCount = prev + 1;
+      if (nextCount >= 5 && onSecretTrigger) {
+        onSecretTrigger();
+        return 0; // reset
+      }
+      return nextCount;
+    });
+
+    if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
+    tapTimerRef.current = setTimeout(() => {
+      setTapCount(0); // reset if they don't tap fast enough
+    }, 1000);
+  };
+
   return (
     <div className="flex h-screen w-screen bg-gray-100 text-gray-800 font-sans overflow-hidden select-none">
       {/* Sidebar */}
       <aside className="w-64 bg-gray-900 text-gray-300 flex flex-col border-r border-gray-800">
-        <div className="p-6 border-b border-gray-800 flex items-center gap-3">
+        <div 
+          className="p-6 border-b border-gray-800 flex items-center gap-3 select-none"
+          onClick={handleLogoTap}
+          onTouchStart={handleLogoTap} // Add explicit touch for better iOS responsiveness
+        >
           <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-white font-bold text-lg">O</div>
           <span className="font-semibold text-white tracking-tight">OpsDesk v2.1</span>
         </div>
