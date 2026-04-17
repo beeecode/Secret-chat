@@ -1,28 +1,3 @@
-const users = [
-  { id: 1, name: 'ghost_0x1a', status: 'online' },
-  { id: 2, name: 'cipher_node', status: 'online' },
-  { id: 3, name: 'null_byte', status: 'online' },
-  { id: 4, name: 'dark_relay', status: 'away' },
-  { id: 5, name: 'phantom_v', status: 'away' },
-  { id: 6, name: 'void_runner', status: 'offline' },
-  { id: 7, name: 'bit_shade', status: 'offline' },
-  { id: 8, name: 'echo_zero', status: 'offline' },
-];
-
-function StatusDot({ status }: { status: string }) {
-  const dotClass =
-    status === 'online'
-      ? 'bg-white shadow-[0_0_6px_rgba(255,255,255,0.5)]'
-      : status === 'away'
-        ? 'bg-dim'
-        : 'bg-muted';
-
-  return (
-    <span
-      className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${dotClass}`}
-    />
-  );
-}
 
 export default function Sidebar({ 
   currentUser, 

@@ -91,10 +91,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     }
   };
 
-  const getHoursLeft = (dateString: string) => {
-     const diff = new Date(dateString).getTime() - new Date().getTime();
-     return Math.max(0, Math.floor(diff / (1000 * 60 * 60)));
-  };
+
 
   return (
     <div className="flex-1 flex flex-col bg-void text-white p-8 overflow-y-auto w-full h-full">

@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 
 export function useTypingIndicator(currentUser: string) {
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
-  const clearTypingIntervals = useRef<Record<string, NodeJS.Timeout>>({});
+  const clearTypingIntervals = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const channelRef = useRef<any>(null);
 
   useEffect(() => {
