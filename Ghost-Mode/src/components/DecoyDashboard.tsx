@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useRef } from 'react';
 
 const DECOY_DATA = [
   { id: 'PRJ-402', name: 'Logistics Optimization Layer', lead: 'Sarah Jenkins', status: 'In Progress', lastSync: '2m ago' },
