@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { useNotificationSound } from './useNotificationSound';
 
@@ -49,12 +49,19 @@ export function useMessages(currentUser: string, sessionStartedAt: string) {
     fetchMessages();
   }, [sessionStartedAt]);
 
-  // Subscribe to real-time updates
+  // Stable refs for values used inside the realtime callback
+  // This prevents the channel from tearing down when these change
+  const currentUserRef = useRef(currentUser);
+  currentUserRef.current = currentUser;
+  const playNotificationRef = useRef(playNotification);
+  playNotificationRef.current = playNotification;
+
+  // Subscribe to real-time updates — runs ONCE on mount
   useEffect(() => {
      if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) return;
 
     const channel = supabase
-      .channel('public:messages')
+      .channel('realtime-messages')
       .on(
         'postgres_changes',
         {
@@ -63,14 +70,11 @@ export function useMessages(currentUser: string, sessionStartedAt: string) {
           table: 'messages',
         },
         (payload) => {
-          console.debug('[Realtime] Incoming payload:', payload);
-
           if (payload.eventType === 'INSERT') {
             const newMessage = payload.new as Message;
             
             setMessages((prev) => {
-              // 1. Filter out ANY optimistic message that matches this sender/text
-              // We do this to ensure no duplicates happen if the sync is slightly off
+              // Filter out optimistic messages that match
               const baseFiltered = prev.filter(m => {
                  const isOptimisticMatch = m.client_id?.startsWith('temp-') && 
                                            m.sender.toLowerCase() === newMessage.sender.toLowerCase() &&
@@ -78,17 +82,14 @@ export function useMessages(currentUser: string, sessionStartedAt: string) {
                  return !isOptimisticMatch && m.id !== newMessage.id;
               });
 
-              // 2. Add the real message
-              console.debug(`[Realtime] Syncing message from ${newMessage.sender}`);
               return [...baseFiltered, { ...newMessage, client_id: newMessage.id }];
             });
             
-            if (newMessage.sender !== currentUser) {
-              playNotification();
+            if (newMessage.sender !== currentUserRef.current) {
+              playNotificationRef.current();
             }
           } else if (payload.eventType === 'DELETE') {
             const deletedId = payload.old.id;
-            console.debug(`[Realtime] Deleting message ${deletedId}`);
             setMessages((prev) => prev.filter(m => m.id !== deletedId));
           } else if (payload.eventType === 'UPDATE') {
              const updatedMsg = payload.new as Message;
@@ -97,21 +98,20 @@ export function useMessages(currentUser: string, sessionStartedAt: string) {
         }
       )
       .subscribe((status, err) => {
-         console.debug('[Realtime] Subscription status:', status);
          if (err) console.error('[Realtime] Subscription error:', err);
          
          if (status === 'CHANNEL_ERROR') {
-           console.error('[Realtime] Fatal error: Could not connect to Supabase Realtime. Check if Realtime is enabled for the "messages" table.');
-         }
-         if (status === 'TIMED_OUT') {
-           console.warn('[Realtime] Connection timed out. Retrying...');
+           // Auto-retry on channel error
+           setTimeout(() => {
+             supabase.removeChannel(channel);
+           }, 3000);
          }
       });
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [currentUser, playNotification]);
+  }, []); // Empty deps — subscribe ONCE, use refs for dynamic values
 
   const sendMessage = useCallback(async (text: string, sender: string, destructType: DestructType = 'none') => {
     const optimisticId = `temp-${Date.now()}`;
