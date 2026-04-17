@@ -50,11 +50,12 @@ export function useMessages(currentUser: string, sessionStartedAt: string) {
   }, [sessionStartedAt]);
 
   // Stable refs for values used inside the realtime callback
-  // This prevents the channel from tearing down when these change
   const currentUserRef = useRef(currentUser);
   currentUserRef.current = currentUser;
   const playNotificationRef = useRef(playNotification);
   playNotificationRef.current = playNotification;
+  const sessionStartedAtRef = useRef(sessionStartedAt);
+  sessionStartedAtRef.current = sessionStartedAt;
 
   // Subscribe to real-time updates — runs ONCE on mount
   useEffect(() => {
@@ -65,7 +66,7 @@ export function useMessages(currentUser: string, sessionStartedAt: string) {
       .on(
         'postgres_changes',
         {
-          event: '*', // Listen for ALL events
+          event: '*',
           schema: 'public',
           table: 'messages',
         },
@@ -74,7 +75,6 @@ export function useMessages(currentUser: string, sessionStartedAt: string) {
             const newMessage = payload.new as Message;
             
             setMessages((prev) => {
-              // Filter out optimistic messages that match
               const baseFiltered = prev.filter(m => {
                  const isOptimisticMatch = m.client_id?.startsWith('temp-') && 
                                            m.sender.toLowerCase() === newMessage.sender.toLowerCase() &&
@@ -97,21 +97,70 @@ export function useMessages(currentUser: string, sessionStartedAt: string) {
           }
         }
       )
-      .subscribe((status, err) => {
-         if (err) console.error('[Realtime] Subscription error:', err);
-         
-         if (status === 'CHANNEL_ERROR') {
-           // Auto-retry on channel error
-           setTimeout(() => {
-             supabase.removeChannel(channel);
-           }, 3000);
-         }
-      });
+      .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []); // Empty deps — subscribe ONCE, use refs for dynamic values
+  }, []);
+
+  // Polling fallback — fetches new messages every 3 seconds
+  // This guarantees sync even if Supabase Realtime WebSocket is blocked by RLS
+  useEffect(() => {
+    if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) return;
+
+    const pollMessages = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('messages')
+          .select('*')
+          .gte('created_at', sessionStartedAtRef.current)
+          .order('created_at', { ascending: true })
+          .limit(100);
+
+        if (error || !data) return;
+
+        setMessages(prev => {
+          // Keep any optimistic messages not yet confirmed
+          const optimistic = prev.filter(m => m.client_id?.startsWith('temp-'));
+          const serverMessages = data.map((m: any) => ({ ...m, client_id: m.id }));
+          
+          // Merge: server messages + optimistic that don't match server yet
+          const serverIds = new Set(serverMessages.map((m: Message) => m.id));
+          const serverTexts = new Set(serverMessages.map((m: Message) => `${m.sender}:${m.text}`));
+          const pendingOptimistic = optimistic.filter(
+            m => !serverIds.has(m.id) && !serverTexts.has(`${m.sender}:${m.text}`)
+          );
+
+          const merged = [...serverMessages, ...pendingOptimistic];
+          
+          // Only update state if there's actually a change (prevents unnecessary re-renders)
+          if (merged.length !== prev.length || 
+              merged.some((m, i) => prev[i]?.id !== m.id)) {
+            
+            // Play notification for any new messages from other users
+            const prevIds = new Set(prev.map(m => m.id));
+            const newFromOthers = serverMessages.filter(
+              (m: Message) => !prevIds.has(m.id) && 
+              !m.client_id?.startsWith('temp-') && 
+              m.sender !== currentUserRef.current
+            );
+            if (newFromOthers.length > 0) {
+              playNotificationRef.current();
+            }
+
+            return merged;
+          }
+          return prev;
+        });
+      } catch {
+        // Silent fail — will retry on next poll
+      }
+    };
+
+    const interval = setInterval(pollMessages, 3000);
+    return () => clearInterval(interval);
+  }, []);
 
   const sendMessage = useCallback(async (text: string, sender: string, destructType: DestructType = 'none') => {
     const optimisticId = `temp-${Date.now()}`;
