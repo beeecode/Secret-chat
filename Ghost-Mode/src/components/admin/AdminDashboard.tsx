@@ -137,7 +137,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   {newPass && (
                     <div className="p-4 border border-white bg-white/5 animate-fade-in relative overflow-hidden flex items-center justify-between">
                        <div className="flex flex-col">
-                          <span className="text-[10px] text-muted uppercase block leading-none mb-1">Generated 6-Digit Code</span>
+                          <span className="text-[10px] text-muted uppercase block leading-none mb-1">Generated 4-Digit Code</span>
                          <span className="text-lg font-mono tracking-[0.2em] font-bold text-white leading-none selection:bg-white selection:text-black">{newPass}</span>
                        </div>
                        <button 

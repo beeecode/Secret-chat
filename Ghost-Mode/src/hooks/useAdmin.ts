@@ -55,7 +55,7 @@ export function useAdmin() {
   };
 
   const generatePass = async (username: string) => {
-    const newPass = Math.floor(100000 + Math.random() * 900000).toString(); // 6 digit numeric
+    const newPass = Math.floor(1000 + Math.random() * 9000).toString(); // 4 digit numeric
     const expiresAt = new Date();
     expiresAt.setFullYear(expiresAt.getFullYear() + 100); // Permanent (100 years)
 

@@ -54,14 +54,14 @@ export default function UserLogin({ onLogin }: UserLoginProps) {
               </div>
               <div className="space-y-2">
                  <label className="block text-[10px] text-muted uppercase tracking-widest">
-                   6-Digit Access Code
+                   4-Digit Access Code
                  </label>
                  <input
                    type="password"
-                   maxLength={6}
+                   maxLength={4}
                    value={pass}
                    onChange={e => setPass(e.target.value.replace(/[^0-9]/g, ''))}
-                   placeholder="••••••"
+                   placeholder="••••"
                    className="w-full bg-surface border border-border p-2 text-xs text-white focus:border-white focus:outline-none transition-colors tracking-[0.2em]"
                    autoComplete="off"
                  />
@@ -76,7 +76,7 @@ export default function UserLogin({ onLogin }: UserLoginProps) {
 
            <button
              type="submit"
-             disabled={loading || !username || pass.length !== 6}
+             disabled={loading || !username || pass.length !== 4}
              className="w-full bg-white text-black text-[10px] uppercase tracking-widest py-3 font-bold hover:bg-light disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
            >
              {loading ? 'Authenticating...' : '[ Connect ]'}
